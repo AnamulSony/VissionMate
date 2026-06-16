@@ -1,0 +1,8 @@
+## Copy this file to local.properties and fill in your values.
+## local.properties is git-ignored — never commit your API key.
+
+# Path to your Android SDK (Android Studio sets this automatically)
+sdk.dir=C\:\\Users\\YourName\\AppData\\Local\\Android\\Sdk
+
+# Gemini API key — get one at https://aistudio.google.com/app/apikey
+GEMINI_API_KEY=YOUR_GEMINI_API_KEY_HERE
