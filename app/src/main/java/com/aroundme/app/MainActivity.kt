@@ -53,9 +53,65 @@ class MainActivity : ComponentActivity() {
         else viewModel.onPermissionsDenied()
     }
 
+    // With TalkBack running, its touch exploration consumes our screen gestures,
+    // so the physical volume keys become the command interface instead.
+    private val talkBackActive: Boolean
+        get() = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            ?.isTouchExplorationEnabled == true
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (talkBackActive &&
+            (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP ||
+                keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            event.startTracking() // enables onKeyLongPress
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (talkBackActive && keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
+            toggleNavigation()
+            return true
+        }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (talkBackActive && !event.isCanceled) {
+            when (keyCode) {
+                android.view.KeyEvent.KEYCODE_VOLUME_UP -> {
+                    if (viewModel.uiState.value.appState == AppState.NAVIGATING) {
+                        viewModel.stopContinuousNavigation()
+                    } else {
+                        viewModel.onDescribe()
+                    }
+                    return true
+                }
+                android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    viewModel.onReadText()
+                    return true
+                }
+            }
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun toggleNavigation() {
+        if (viewModel.uiState.value.appState == AppState.NAVIGATING) {
+            viewModel.stopContinuousNavigation()
+        } else {
+            viewModel.startContinuousNavigation()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Blind users won't touch the screen to reset the timeout; camera and
+        // navigation must survive a pocketed-arm walk.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             VisionMateTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +152,10 @@ fun AroundMeScreen(
     )
     val fg = uiState.appState.screenFg()
 
+    // pointerInput(Unit) never restarts, so it must read the live state.
+    val currentAppState by rememberUpdatedState(uiState.appState)
+    val navigating = { currentAppState == AppState.NAVIGATING }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -108,12 +168,18 @@ fun AroundMeScreen(
                 val doubleTapMs   = viewConfiguration.doubleTapTimeoutMillis
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    if (navigating()) {
+                        // ── Navigation is a toggle: any touch stops it ──────
+                        // (holding a finger for a whole walk is not viable)
+                        waitForUpOrCancellation()
+                        onNavigateEnd()
+                        return@awaitEachGesture
+                    }
                     val firstUp = withTimeoutOrNull(longPressMs) { waitForUpOrCancellation() }
                     if (firstUp == null) {
-                        // ── Long press held: continuous navigation ──────────
+                        // ── Long press: start continuous navigation ─────────
                         onNavigateStart()
-                        waitForUpOrCancellation()   // blocks until finger lifts
-                        onNavigateEnd()
+                        waitForUpOrCancellation()   // lift finger; nav keeps running
                     } else {
                         // ── Short press: single or double tap ───────────────
                         val secondDown = withTimeoutOrNull(doubleTapMs) {
@@ -310,7 +376,8 @@ fun BrandText(color: Color) = Text(
 
 fun AppState.screenBg(): Color = when (this) {
     AppState.IDLE              -> ScreenReady
-    AppState.LISTENING         -> ScreenListening
+    AppState.LISTENING,
+    AppState.NAVIGATING        -> ScreenListening
     AppState.CAPTURING,
     AppState.ANALYZING         -> ScreenWorking
     AppState.SPEAKING          -> ScreenResult
@@ -327,6 +394,7 @@ fun AppState.screenFg(): Color = when (this) {
 fun AppState.stateWord(): String = when (this) {
     AppState.IDLE              -> "Ready"
     AppState.LISTENING         -> "Listening"
+    AppState.NAVIGATING        -> "Navigating"
     AppState.CAPTURING,
     AppState.ANALYZING         -> "Working"
     AppState.SPEAKING          -> "Result"
@@ -334,5 +402,6 @@ fun AppState.stateWord(): String = when (this) {
     AppState.PERMISSION_NEEDED -> "Error"
 }
 
-fun AppState.showRings(): Boolean = this == AppState.LISTENING || this == AppState.SPEAKING
+fun AppState.showRings(): Boolean =
+    this == AppState.LISTENING || this == AppState.SPEAKING || this == AppState.NAVIGATING
 fun AppState.showDots(): Boolean  = this == AppState.CAPTURING || this == AppState.ANALYZING

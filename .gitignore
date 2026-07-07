@@ -9,3 +9,12 @@ build/
 .cxx
 local.properties
 .claude/
+
+# server/ (Python ML backend)
+server/.venv/
+server/__pycache__/
+server/*.log
+
+# Local scratch: duplicate checkout + experiments, not part of the app
+fabel/
+

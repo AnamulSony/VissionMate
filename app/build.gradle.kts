@@ -26,8 +26,8 @@ android {
 
         buildConfigField(
             "String",
-            "GEMINI_API_KEY",
-            "\"${localProperties.getProperty("GEMINI_API_KEY", "")}\""
+            "ML_SERVER_URL",
+            "\"${localProperties.getProperty("ML_SERVER_URL", "http://10.0.2.2:8000/")}\""
         )
     }
 
@@ -51,6 +51,13 @@ android {
         compose = true
         buildConfig = true
     }
+    androidResources {
+        noCompress += listOf("tflite", "onnx", "onnx_data")
+    }
+    testOptions {
+        // ModelArbiter & co. call android.util.Log in JVM unit tests.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -64,6 +71,9 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
 
+    // Captured JPEGs carry orientation in EXIF; decode must honor it
+    implementation(libs.androidx.exifinterface)
+
     // CameraX
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)
@@ -73,16 +83,20 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.android)
 
-    // Networking
+    // Networking — first-run model download (Describe weights)
     implementation(libs.okhttp)
-    implementation(libs.gson)
 
-    // ML Kit — offline vision (no API key)
-    implementation(libs.mlkit.text.recognition)
-    implementation(libs.mlkit.objdetect)
-    implementation(libs.mlkit.image.labeling)
+    // On-device ML
+    implementation(libs.mlkit.text.recognition)   // Read Aloud (OCR)
+    implementation(libs.onnxruntime.android)      // Describe: Florence-2 ONNX, CPU EP
+    implementation(libs.litert)                   // Navigate: YOLO11n
+    implementation(libs.litert.gpu)
+    implementation(libs.litert.gpu.api)
+    implementation(libs.arcore)                   // Navigate: depth-from-motion
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.org.json)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

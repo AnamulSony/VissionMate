@@ -1,8 +1,11 @@
 ## Copy this file to local.properties and fill in your values.
-## local.properties is git-ignored — never commit your API key.
+## local.properties is git-ignored.
 
 # Path to your Android SDK (Android Studio sets this automatically)
 sdk.dir=C\:\\Users\\YourName\\AppData\\Local\\Android\\Sdk
 
-# Gemini API key — get one at https://aistudio.google.com/app/apikey
-GEMINI_API_KEY=YOUR_GEMINI_API_KEY_HERE
+# Base URL of the self-hosted ML backend (see /server). Defaults to the Android
+# emulator's alias for the host machine — override for a physical device:
+#   - Same Wi-Fi:  http://<this-PC's-LAN-IP>:8000/
+#   - Over USB:    adb reverse tcp:8000 tcp:8000  then  http://127.0.0.1:8000/
+ML_SERVER_URL=http://10.0.2.2:8000/

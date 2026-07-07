@@ -11,11 +11,14 @@ composeBom = "2024.09.03"
 camerax = "1.3.4"
 coroutines = "1.8.1"
 okhttp = "4.12.0"
-gson = "2.11.0"
-generativeai = "0.9.0"
-mlkit-text = "16.0.1"
-mlkit-object = "17.0.2"
-mlkit-labeling = "17.0.9"
+# LiteRT pinned to the 1.x Interpreter-API line: the 2.x artifacts drop the
+# litert-gpu / litert-gpu-api companions this app's GPU-delegate path needs.
+litert = "1.4.2"
+onnxruntime = "1.27.0"
+arcore = "1.54.0"
+mlkitTextRecognition = "16.0.1"
+orgJson = "20240303"
+exifinterface = "1.3.7"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -39,12 +42,17 @@ camerax-camera2 = { group = "androidx.camera", name = "camera-camera2", version.
 camerax-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 camerax-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
-gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
-generativeai = { group = "com.google.ai.client.generativeai", name = "generativeai", version.ref = "generativeai" }
-mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkit-text" }
-mlkit-objdetect = { group = "com.google.mlkit", name = "object-detection", version.ref = "mlkit-object" }
-mlkit-image-labeling = { group = "com.google.mlkit", name = "image-labeling", version.ref = "mlkit-labeling" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+litert-gpu = { group = "com.google.ai.edge.litert", name = "litert-gpu", version.ref = "litert" }
+litert-gpu-api = { group = "com.google.ai.edge.litert", name = "litert-gpu-api", version.ref = "litert" }
+onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
+arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+# JVM unit tests only: android.jar's org.json is a stub that throws at runtime.
+org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
